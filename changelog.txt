@@ -1,3 +1,8 @@
+### 2.8.6 [November 29, 2026]
+
+#### Updated
+- Admin offer banner now shows the BdThemes Combo Bundle deal
+
 ### 2.8.5 [November 24, 2026]
 
 #### Security
