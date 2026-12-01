@@ -153,6 +153,12 @@ class ZoloAJAX {
             wp_send_json_error( 'Invalid nonce' );
         }
 
+        // Editor preview only. The nonce is also printed on the front end, so check the
+        // capability: a Subscriber must not be able to read comments through this.
+        if ( ! current_user_can( 'edit_posts' ) ) {
+            wp_send_json_error( 'Insufficient permissions', 403 );
+        }
+
         // Retrieve and sanitize.
         $commentQuery_json = sanitize_text_field( wp_unslash( $_POST['commentQuery'] ?? '' ) );
         $textLimit         = sanitize_text_field( wp_unslash( $_POST['textLimit'] ?? 30 ) );
@@ -169,7 +175,7 @@ class ZoloAJAX {
         $commentQuery['avatarSize'] = $avatarSize;
 
         // Perform the author query using the sanitized and validated input.
-        $results = self::comments_query( $commentQuery );
+        $results = self::comments_query( $commentQuery, current_user_can( 'moderate_comments' ) );
 
         // Send a JSON response with the query results.
         wp_send_json_success(
@@ -183,17 +189,36 @@ class ZoloAJAX {
      * @param array $data .
      * @return array
      */
-    public static function comments_query( $data ) {
+    public static function comments_query( $data, $can_moderate = false ) {
 
         global $post_id;
+
+        // Only the block's own choices: approved comments, or held ones for someone who
+        // could moderate them. Never spam, trash or "all".
+        $status = isset( $data['statusComment'] ) && is_string( $data['statusComment'] ) ? $data['statusComment'] : 'approve';
+        if ( 'hold' !== $status || ! $can_moderate ) {
+            $status = 'approve';
+        }
+
+        // Comments of public, published content only: not private or draft posts, and not
+        // post types that have no front end.
+        $post_type = isset( $data['sourceType'] ) && is_string( $data['sourceType'] ) ? $data['sourceType'] : '';
+        if ( '' !== $post_type && ! is_post_type_viewable( $post_type ) ) {
+            $post_type = 'post';
+        }
+        if ( '' === $post_type ) {
+            $post_type = array_values( get_post_types( [ 'public' => true ] ) );
+        }
+
         $query_args = [
-            'status'    => $data['statusComment'] ?? 'approve',
-            'order'     => $data['order'] ?? 'DESC',
-            'orderby'   => $data['orderBy'] ?? 'comment_date_gmt',
-            'post_id'   => $post_id,
-            'number'    => $data['itemLimit'] ?? '',
-            'offset'    => $data['offset'] ?? '',
-            'post_type' => $data['sourceType'] ?? '',
+            'status'      => $status,
+            'order'       => $data['order'] ?? 'DESC',
+            'orderby'     => $data['orderBy'] ?? 'comment_date_gmt',
+            'post_id'     => $post_id,
+            'number'      => isset( $data['itemLimit'] ) && '' !== $data['itemLimit'] ? absint( $data['itemLimit'] ) : '',
+            'offset'      => isset( $data['offset'] ) && '' !== $data['offset'] ? absint( $data['offset'] ) : '',
+            'post_type'   => $post_type,
+            'post_status' => 'publish',
         ];
 
         if ( ! empty( $data['onlyParent'] ) ) {
@@ -238,6 +263,11 @@ class ZoloAJAX {
         $results        = [];
 
         foreach ( $comments as $comment ) {
+            // Core hides the comments of a password-protected post until the password is given.
+            if ( post_password_required( (int) $comment->comment_post_ID ) ) {
+                continue;
+            }
+
             $cmt               = [];
             $cmt['title']      = get_the_title( $comment->comment_post_ID );
             $cmt['comment_id'] = $comment->comment_ID;
