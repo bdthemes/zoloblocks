@@ -38,7 +38,7 @@ $zolo_wrapperId      = $settings['zoloId'] ?? '';
 				<div class="zolo-content">
 					<?php if ( ! empty( $settings['showName'] ) ) : ?>
 						<div class="zolo-name">
-							<a href="<?php echo esc_url( $zolo_author->link ); ?>"><?php echo esc_html( $zolo_author->name ); ?></a>
+							<a href="<?php echo esc_url( $zolo_author->link ); ?>"><?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_author->name ) ); // Users write their own profile; shortcodes run over block output afterwards. ?></a>
 						</div>
 					<?php endif; ?>
 
@@ -47,7 +47,7 @@ $zolo_wrapperId      = $settings['zoloId'] ?? '';
 					<?php endif; ?>
 
 					<?php if ( ! empty( $settings['showDescription'] ) ) : ?>
-						<div class="zolo-description"><?php echo esc_html( $zolo_author->description ); ?></div>
+						<div class="zolo-description"><?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_author->description ) ); ?></div>
 					<?php endif; ?>
 
 					<?php if ( ! empty( $settings['showSocialLink'] ) ) : ?>
@@ -65,7 +65,7 @@ $zolo_wrapperId      = $settings['zoloId'] ?? '';
 									$zolo_icon = ZoloHelpers::get_social_icon_svg( $zolo_s_link );
 									if ( ! empty( $zolo_icon ) ) :
 									?>
-										<a href="<?php echo esc_url( $zolo_final_url ); ?>" title="<?php echo esc_attr( $zolo_alt_title ); ?>"> <?php echo wp_kses( $zolo_icon, ZoloHelpers::wp_kses_allowed_svg() ); ?></a>
+										<a href="<?php echo ZoloHelpers::escape_shortcode_brackets( esc_url( $zolo_final_url ) ); ?>" title="<?php echo esc_attr( $zolo_alt_title ); ?>"> <?php echo wp_kses( $zolo_icon, ZoloHelpers::wp_kses_allowed_svg() ); ?></a>
 									<?php endif; ?>
 									<?php
 								endif;

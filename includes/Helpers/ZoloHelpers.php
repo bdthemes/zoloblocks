@@ -27,6 +27,25 @@ class ZoloHelpers {
     use SingletonTrait;
 
     /**
+     * Turn the square brackets in already-escaped output into HTML entities.
+     *
+     * Blocks are rendered inside the_content (do_blocks, priority 9) and core runs
+     * do_shortcode() over the result afterwards (priority 11), also inside quoted
+     * attribute values; block templates do the same. Text or URLs written by
+     * visitors or any registered user (search term, comment, display name,
+     * biography, Website) must therefore not keep a literal [ or ], or that person
+     * can run any registered shortcode. esc_url() and esc_attr() keep brackets, so
+     * call this after them; the entities display, and work in an href, as the
+     * same characters.
+     *
+     * @param string $escaped Output already passed through esc_html(), esc_attr() or esc_url().
+     * @return string
+     */
+    public static function escape_shortcode_brackets( $escaped ) {
+        return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], (string) $escaped );
+    }
+
+    /**
      * ZoloHelpers constructor.
      */
     private function __construct() {

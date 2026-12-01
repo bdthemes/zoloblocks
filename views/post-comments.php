@@ -32,7 +32,7 @@ $zolo_wrapperId      = $settings['zoloId'] ?? '';
 					<div class="zolo-author-info">
 						<?php if ( ! empty( $settings['showAuthor'] ) ) : ?>
 						<a class="zolo-author-name" href="<?php echo esc_attr( $zolo_comment->link ); ?>" target="_blank">
-							<?php echo esc_html( $zolo_comment->author ); ?>
+							<?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_comment->author ) ); // Visitors write comments; shortcodes run over block output afterwards. ?>
 							<?php if ( ! empty( $settings['showTitle'] ) ) : ?>
 								<?php
 								echo esc_html( $settings['authorMiddleText'] );
@@ -48,7 +48,7 @@ $zolo_wrapperId      = $settings['zoloId'] ?? '';
 					</div>
 				</div>
 				<?php if ( ! empty( $settings['showText'] ) ) : ?>
-					<p class="zolo-text"><?php echo esc_html( $zolo_comment->content ); ?></p>
+					<p class="zolo-text"><?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_comment->content ) ); ?></p>
 				<?php endif; ?>
 			</div>
 			<?php

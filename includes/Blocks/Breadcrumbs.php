@@ -181,9 +181,10 @@ if ( ! class_exists( Breadcrumbs::class ) ) :
 							}
 						}
 
-						$item .= sprintf( '<a href="%1$s" class="name">%3$s %2$s</a>', esc_url( $crumb[1] ), esc_html( $crumb[0] ), $homeIcon );
+						// Search term and author names come from visitors and users; see ZoloHelpers::escape_shortcode_brackets().
+						$item .= sprintf( '<a href="%1$s" class="name">%3$s %2$s</a>', \Zolo\Helpers\ZoloHelpers::escape_shortcode_brackets( esc_url( $crumb[1] ) ), \Zolo\Helpers\ZoloHelpers::escape_shortcode_brackets( esc_html( $crumb[0] ) ), $homeIcon );
 					} else {
-						$item .= sprintf( '<span class="name">%1$s</span>', esc_html( $crumb[0] ) );
+						$item .= sprintf( '<span class="name">%1$s</span>', \Zolo\Helpers\ZoloHelpers::escape_shortcode_brackets( esc_html( $crumb[0] ) ) );
 					}
 
 					if ( $item_count !== $item_position && $args['showSeparator'] && $args['separator'] ) {
