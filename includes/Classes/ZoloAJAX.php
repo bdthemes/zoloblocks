@@ -263,6 +263,12 @@ class ZoloAJAX {
             wp_send_json_error( 'Invalid nonce' );
         }
 
+        // Editor preview only. The nonce is also printed on the front end, so check the
+        // capability: a Subscriber must not be able to list the site's users.
+        if ( ! current_user_can( 'edit_posts' ) ) {
+            wp_send_json_error( 'Insufficient permissions', 403 );
+        }
+
         $authorQuery_json = sanitize_text_field( wp_unslash( $_POST['authorQuery'] ?? [] ) );
         $authorQuery      = json_decode( $authorQuery_json, true );
 
@@ -270,7 +276,8 @@ class ZoloAJAX {
             wp_send_json_error( 'Invalid Author query' );
         }
 
-        $results = self::author_query( $authorQuery );
+        // Same rule as the front end, applied to the person editing.
+        $results = self::author_query( $authorQuery, current_user_can( 'list_users' ) );
         wp_send_json_success(
             ['results' => $results]
         );
@@ -279,10 +286,11 @@ class ZoloAJAX {
     /**
      * Author query
      *
-     * @param array $data .
+     * @param array $data         .
+     * @param bool  $show_private Whether users without published posts may be listed.
      * @return array
      */
-    public static function author_query( $data ) {
+    public static function author_query( $data, $show_private = false ) {
         $avatarSize = !empty( $data['avatarSize'] ) ? sanitize_text_field( $data['avatarSize'] ) : '250';
         $args       = [
             'orderby'  => !empty( $data['orderby'] ) ? sanitize_text_field( $data['orderby'] ) : 'display_name',
@@ -292,6 +300,11 @@ class ZoloAJAX {
             // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude
             'exclude'  => !empty( $data['exclude'] ) && is_array( $data['exclude'] ) ? wp_list_pluck( $data['exclude'], 'value' ) : [],
         ];
+        if ( ! $show_private ) {
+            // Same limit core's REST API applies to callers without list_users.
+            $args['has_published_posts'] = true;
+        }
+
         $users   = get_users( $args );
         $results = [];
 
