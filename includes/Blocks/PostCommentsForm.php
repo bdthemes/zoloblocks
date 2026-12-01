@@ -216,7 +216,8 @@ class PostCommentsForm {
 			'<div class="zolo-form-group"><input id="%1$s" name="%1$s" type="text" placeholder="%2$s" value="%3$s" size="30" /></div>',
 			esc_attr($name),
 			esc_attr($placeholder),
-			esc_attr($value)
+			// The commenter's own name, e-mail and URL (cookies); shortcodes run over block output afterwards.
+			ZoloHelpers::escape_shortcode_brackets(esc_attr($value))
 		);
 	}
 
