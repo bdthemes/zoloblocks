@@ -35,6 +35,9 @@ class ZoloAJAX {
         add_action( 'wp_ajax_zolo_comments_ajax', [$this, 'get_comments'] );
 
         add_action( 'wp_ajax_zolo_ajax_post_pagination', [$this, 'zolo_post_pagination'] );
+        // Front-end pagination and filter of the Post Grid, List and Timeline blocks: visitors
+        // are mostly logged out. The query only returns published posts of viewable types.
+        add_action( 'wp_ajax_nopriv_zolo_ajax_post_pagination', [$this, 'zolo_post_pagination'] );
         add_action( 'wp_ajax_zolo_get_filter_terms', [$this, 'get_filter_terms'] );
     }
 
