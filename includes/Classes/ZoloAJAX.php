@@ -49,6 +49,12 @@ class ZoloAJAX {
             wp_send_json_error( esc_html__( 'Session Expired!!', 'zoloblocks' ) );
         }
 
+        // Editor-only endpoint. The nonce is also printed on the front end, so check the
+        // capability as well: a Subscriber or customer must not be able to call it.
+        if ( ! current_user_can( 'edit_posts' ) ) {
+            wp_send_json_error( 'Insufficient permissions', 403 );
+        }
+
         $filterTermsJson = sanitize_text_field( wp_unslash( $_POST['filterTerms'] ?? [] ) );
         $filterTermsData = json_decode( $filterTermsJson, true );
 
@@ -58,7 +64,7 @@ class ZoloAJAX {
 
         $filterTerms  = wp_list_pluck( $filterTermsData, 'value' );
         $filterTerms  = array_map( 'intval', $filterTerms );
-        $taxonomyName = sanitize_text_field( wp_unslash( $_POST['postTaxonomy'] ?? 'category' ) );
+        $taxonomyName = self::viewable_taxonomy( sanitize_text_field( wp_unslash( $_POST['postTaxonomy'] ?? 'category' ) ) );
         $terms        = get_terms(
             [
                 'taxonomy' => $taxonomyName,
@@ -364,6 +370,12 @@ class ZoloAJAX {
             wp_send_json_error( 'Invalid nonce' );
         }
 
+        // Editor-only endpoint. The nonce is also printed on the front end, so check the
+        // capability as well: a Subscriber or customer must not be able to call it.
+        if ( ! current_user_can( 'edit_posts' ) ) {
+            wp_send_json_error( 'Insufficient permissions', 403 );
+        }
+
         $catQuery_json = sanitize_text_field( wp_unslash( $_POST['catQuery'] ?? [] ) );
         $catQuery      = json_decode( $catQuery_json, true );
 
@@ -393,9 +405,11 @@ class ZoloAJAX {
             ? sanitize_text_field($data['catThumbnail'])
             : 'thumbnail';
 
-        $taxonomy = ! empty($data['catTaxonomy'])
+        // Public taxonomies only: block attributes are saved as written, so a block could
+        // otherwise name a private one (menus, plugin bookkeeping).
+        $taxonomy = self::viewable_taxonomy(! empty($data['catTaxonomy'])
             ? sanitize_text_field($data['catTaxonomy'])
-            : 'category';
+            : 'category');
 
         /* ------------------------------------
      * If post ID exists → get that post's terms
@@ -470,6 +484,12 @@ class ZoloAJAX {
             wp_send_json_error( 'Invalid nonce' );
         }
 
+        // Editor-only endpoint. The nonce is also printed on the front end, so check the
+        // capability as well: a Subscriber or customer must not be able to call it.
+        if ( ! current_user_can( 'edit_posts' ) ) {
+            wp_send_json_error( 'Insufficient permissions', 403 );
+        }
+
         $source_type    = sanitize_text_field( wp_unslash( $_POST['source_type'] ?? 'post' ) );
         $source_name    = sanitize_text_field( wp_unslash( $_POST['source_name'] ?? 'post_type' ) );
         $search_text    = sanitize_text_field( wp_unslash( $_POST['search'] ?? '' ) );
@@ -488,18 +508,26 @@ class ZoloAJAX {
                 'number'     => '5',
             ];
 
-            if ( 'all' !== $source_type ) {
-                $args['taxonomy'] = $source_type;
-            }
+            // Public taxonomies only (not menus or other plugins' bookkeeping).
+            $args['taxonomy'] = 'all' !== $source_type
+                ? self::viewable_taxonomy( $source_type )
+                : array_values( array_filter( get_taxonomies(), 'is_taxonomy_viewable' ) );
 
             $post_list = wp_list_pluck( get_terms( $args ), 'name', 'term_id' );
             break;
         case 'user':
-            $users     = get_users( ['search' => "*{$search_text}*"] );
+            $user_args = ['search' => "*{$search_text}*"];
+            if ( ! current_user_can( 'list_users' ) ) {
+                // Same limit core's REST API applies to callers without list_users.
+                $user_args['has_published_posts'] = true;
+            }
+            $users     = get_users( $user_args );
             $post_list = wp_list_pluck( $users, 'display_name', 'ID' );
             break;
         default:
-            $post_list = $this->get_query_data( $source_type, $query_per_page, $search_text, $paged );
+            // Viewable post types only: published coupons, form entries and similar
+            // records have their secrets in the title.
+            $post_list = $this->get_query_data( 'any' === $source_type ? 'any' : GetPostsV1::sanitize_post_type( $source_type ), $query_per_page, $search_text, $paged );
         }
 
         foreach ( $post_list as $key => $item ) {
@@ -512,6 +540,17 @@ class ZoloAJAX {
         wp_send_json(
             ['results' => $results]
         );
+    }
+
+    /**
+     * A taxonomy name if it is registered and publicly viewable, otherwise $fallback.
+     *
+     * @param mixed  $taxonomy Requested taxonomy.
+     * @param string $fallback Taxonomy to use instead.
+     * @return string
+     */
+    public static function viewable_taxonomy( $taxonomy, $fallback = 'category' ) {
+        return is_string( $taxonomy ) && taxonomy_exists( $taxonomy ) && is_taxonomy_viewable( $taxonomy ) ? $taxonomy : $fallback;
     }
 
     /**
