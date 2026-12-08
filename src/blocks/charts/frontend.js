@@ -1,5 +1,19 @@
 import ApexCharts from 'apexcharts';
 
+// ApexCharts writes legend and tooltip labels as HTML, so labels are escaped first.
+const escapeHtml = (value) =>
+	String(value ?? '').replace(
+		/[&<>"']/g,
+		(char) =>
+			({
+				'&': '&amp;',
+				'<': '&lt;',
+				'>': '&gt;',
+				'"': '&quot;',
+				"'": '&#039;',
+			})[char]
+	);
+
 document.addEventListener('DOMContentLoaded', () => {
 	const blocks = document.querySelectorAll('.zolo-block-charts');
 	if (!blocks.length) return;
@@ -93,6 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
 						colors: legendObject.labels?.colors,
 						useSeriesColors: legendObject.labels?.useSeriesColors,
 					},
+					formatter: (seriesName) => escapeHtml(seriesName),
 				},
 				tooltip: {
 					enabled: showTooltip,
@@ -103,6 +118,15 @@ document.addEventListener('DOMContentLoaded', () => {
 					hideEmptySeries: tooltipObject.hideEmptySeries,
 					fillSeriesColor: tooltipObject.fillSeriesColor,
 					theme: tooltipObject.theme,
+					x: {
+						formatter: (value) => escapeHtml(value),
+					},
+					y: {
+						title: {
+							// Same as the ApexCharts default, with the name escaped.
+							formatter: (seriesName) => (seriesName ? `${escapeHtml(seriesName)}: ` : ''),
+						},
+					},
 				},
 				grid: {
 					show: showGrid,
