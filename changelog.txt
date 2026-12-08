@@ -1,3 +1,15 @@
+### 2.8.7 [December 8, 2026]
+
+#### Security
+- Charts: labels, series names and titles are always shown as plain text
+- Author: e-mail links and users without posts are shown only on pages by users who can list users
+- Post Comments: shows only approved comments on public posts
+- Text from visitors and users no longer runs shortcodes
+- Editor search and filter lists need editing rights and list only public content
+
+#### Fixed
+- Post Grid, Post List and Post Timeline: pagination and filters now work for logged-out visitors
+
 ### 2.8.6 [November 29, 2026]
 
 #### Updated
