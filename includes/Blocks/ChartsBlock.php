@@ -102,9 +102,118 @@ if (! class_exists(__NAMESPACE__ . '\\ChartsBlock')) {
 					continue;
 				}
 
-				$item['name'] = self::chart_text($item['name'] ?? '');
-				$item['data'] = self::chart_number_list($item['data'] ?? []);
-				$clean[]      = $item;
+				// The editor saves only a name and the values of each series.
+				$clean[] = [
+					'name' => self::chart_text($item['name'] ?? ''),
+					'data' => self::chart_number_list($item['data'] ?? []),
+				];
+			}
+
+			return $clean;
+		}
+
+		/**
+		 * A block attribute as a boolean (1, '1', 'true', 'on' and 'yes' count as true; 0, '0',
+		 * 'false', 'off', 'no' and '' as false), or $default for anything else.
+		 *
+		 * ApexCharts reads some of these options, the toolbar tools, as HTML when they are
+		 * strings, so only real booleans may reach it.
+		 *
+		 * @param mixed $value   Attribute value.
+		 * @param bool  $default Value to use instead.
+		 * @return bool
+		 */
+		private static function chart_bool($value, $default) {
+			if (is_bool($value)) {
+				return $value;
+			}
+
+			$bool = is_scalar($value) ? filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) : null;
+
+			return null === $bool ? $default : $bool;
+		}
+
+		/**
+		 * A CSS color, or $default.
+		 *
+		 * Theme palettes can use any CSS color syntax (hex, rgb(), hsl(), var(--…), names), so
+		 * the value is checked by its characters rather than its format: none of them can start
+		 * markup or end the value.
+		 *
+		 * @param mixed       $value   Attribute value.
+		 * @param string|null $default Value to use instead.
+		 * @return string|null
+		 */
+		private static function chart_color($value, $default = null) {
+			return is_string($value) && preg_match('/^[#a-zA-Z0-9(),.%\/ _-]*$/', $value) ? $value : $default;
+		}
+
+		/**
+		 * A list of colors. An unset or invalid entry stays in its place as null, so the colors
+		 * after it keep their series.
+		 *
+		 * @param mixed $values Attribute value.
+		 * @return array
+		 */
+		private static function chart_color_list($values) {
+			return array_values(array_map([__CLASS__, 'chart_color'], is_array($values) ? $values : []));
+		}
+
+		/**
+		 * A positive number, such as a height or a font size, or $default.
+		 *
+		 * @param mixed     $value   Attribute value.
+		 * @param int|float $default Value to use instead.
+		 * @return int|float
+		 */
+		private static function chart_size($value, $default) {
+			$number = self::chart_number($value);
+
+			return null !== $number && $number > 0 ? $number : $default;
+		}
+
+		/**
+		 * An options object with only the keys of $schema, each checked by its rule.
+		 *
+		 * A rule is [type, default]. The type is 'bool', 'number', 'color', 'colors' (one color or
+		 * a list) or 'text', or a list of the allowed values. An array that is not a rule is a
+		 * nested schema. A missing, null or invalid value gets the default, and keys that are not
+		 * in the schema are left out.
+		 *
+		 * @param mixed $value  Attribute value.
+		 * @param array $schema Allowed keys and their rules.
+		 * @return array
+		 */
+		private static function chart_clean($value, array $schema) {
+			$value = is_array($value) ? $value : [];
+			$clean = [];
+
+			foreach ($schema as $key => $rule) {
+				$item = $value[$key] ?? null;
+
+				if (! isset($rule[0])) {
+					$clean[$key] = self::chart_clean($item, $rule);
+					continue;
+				}
+
+				list($type, $default) = $rule;
+
+				if (null === $item) {
+					$clean[$key] = $default;
+				} elseif (is_array($type)) {
+					$clean[$key] = in_array($item, $type, true) ? $item : $default;
+				} elseif ('bool' === $type) {
+					$clean[$key] = self::chart_bool($item, $default);
+				} elseif ('number' === $type) {
+					$number      = self::chart_number($item);
+					$clean[$key] = null === $number ? $default : $number;
+				} elseif ('color' === $type) {
+					$clean[$key] = self::chart_color($item, $default);
+				} elseif ('colors' === $type) {
+					$clean[$key] = is_array($item) ? self::chart_color_list($item) : self::chart_color($item, $default);
+				} else {
+					$clean[$key] = self::chart_text($item);
+				}
 			}
 
 			return $clean;
@@ -120,12 +229,21 @@ if (! class_exists(__NAMESPACE__ . '\\ChartsBlock')) {
 		public function render_charts_block($block_content, $block) {
 			$attrs = $block['attrs'] ?? [];
 
-			$unique_id      = $attrs['uniqueId'] ?? '';
-			$parent_classes = $attrs['parentClasses'] ?? [];
-			$zolo_id        = $attrs['zoloId'] ?? '';
+			// Only the characters of the ids the editor makes, such as "zolo-charts-1a2b3c4d".
+			$unique_id     = is_string($attrs['uniqueId'] ?? null) ? preg_replace('/[^A-Za-z0-9_-]/', '', $attrs['uniqueId']) : '';
+			$parent_classes = is_array($attrs['parentClasses'] ?? null) ? $attrs['parentClasses'] : [];
+			$zolo_id        = is_string($attrs['zoloId'] ?? null) ? $attrs['zoloId'] : '';
 
 			// Extra classes
-			$class_str = ! empty($parent_classes) ? implode(' ', array_filter($parent_classes)) : '';
+			$class_str = implode(
+				' ',
+				array_filter(
+					$parent_classes,
+					function ($class) {
+						return is_scalar($class) && $class;
+					}
+				)
+			);
 			$classes   = "zolo-block-charts {$unique_id} {$class_str}";
 
 			// Default Data
@@ -149,75 +267,74 @@ if (! class_exists(__NAMESPACE__ . '\\ChartsBlock')) {
 			$default_pie_series = [44, 55, 13, 43, 22];
 			$default_pie_labels = ['Team A', 'Team B', 'Team C', 'Team D', 'Team E'];
 
-			// Title Object defaults
-			$title_defaults = [
-				'text'  => 'Zolo Block Advanced Chart',
-				'align' => 'left',
+			// The keys each options object may have, with their rules and defaults (see chart_clean()).
+			$aligns = ['left', 'center', 'right'];
+
+			$title_schema = [
+				'text'  => ['text', 'Zolo Block Advanced Chart'],
+				'align' => [$aligns, 'left'],
 				'style' => [
-					'color' => '#000000',
+					'color' => ['color', '#000000'],
 				],
 			];
 
-			// Subtitle Object defaults
-			$subtitle_defaults = [
-				'text'  => 'Category Names as DataLabels inside bars',
-				'align' => 'center',
+			$subtitle_schema = [
+				'text'  => ['text', 'Category Names as DataLabels inside bars'],
+				'align' => [$aligns, 'center'],
 				'style' => [
-					'color' => '#000000',
+					'color' => ['color', '#000000'],
 				],
 			];
 
-			// Legend Object defaults
-			$legend_defaults = [
-				'position'        => 'bottom',
-				'horizontalAlign' => 'center',
-				'floating'        => false,
-				'offsetY'         => 8,
-				'offsetX'         => 0,
+			$legend_schema = [
+				'position'        => [['top', 'right', 'bottom', 'left'], 'bottom'],
+				'horizontalAlign' => [$aligns, 'center'],
+				'floating'        => ['bool', false],
+				'offsetY'         => ['number', 8],
+				'offsetX'         => ['number', 0],
 				'labels'          => [
-					'colors'          => null,
-					'useSeriesColors' => false,
+					'colors'          => ['colors', null],
+					'useSeriesColors' => ['bool', false],
 				],
 			];
 
-			// Tooltip Object defaults
-			$tooltip_defaults = [
-				'shared'          => false,
-				'intersect'       => false,
-				'enabled'         => true,
-				'followCursor'    => false,
-				'inverseOrder'    => false,
-				'hideEmptySeries' => true,
-				'fillSeriesColor' => false,
-				'theme'           => 'light',
+			$tooltip_schema = [
+				'shared'          => ['bool', false],
+				'intersect'       => ['bool', false],
+				'enabled'         => ['bool', true],
+				'followCursor'    => ['bool', false],
+				'inverseOrder'    => ['bool', false],
+				'hideEmptySeries' => ['bool', true],
+				'fillSeriesColor' => ['bool', false],
+				'theme'           => [['light', 'dark'], 'light'],
 			];
 
-			// Grid Object defaults
-			$grid_defaults = [
-				'borderColor'     => '#90A4AE',
-				'strokeDashArray' => 0,
-				'position'        => 'back',
-				'row'             => [
-					'colors'  => null,
-					'opacity' => 0.5,
-				],
-				'column'          => [
-					'colors'  => null,
-					'opacity' => 0.5,
-				],
+			$grid_lines_schema = [
+				'colors'  => ['colors', null],
+				'opacity' => ['number', 0.5],
+			];
+
+			$grid_schema = [
+				'borderColor'     => ['color', '#90A4AE'],
+				'strokeDashArray' => ['number', 0],
+				'position'        => [['back', 'front'], 'back'],
+				'row'             => $grid_lines_schema,
+				'column'          => $grid_lines_schema,
 				'padding'         => [
-					'top'    => 0,
-					'right'  => 0,
-					'bottom' => 0,
-					'left'   => 0,
+					'top'    => ['number', 0],
+					'right'  => ['number', 0],
+					'bottom' => ['number', 0],
+					'left'   => ['number', 0],
 				],
 			];
 
-			// Build stable chart options for frontend hydration
+			// Build stable chart options for frontend hydration. Each value is checked against
+			// what the editor can save, because ApexCharts reads some options as HTML when they
+			// are strings (the toolbar tools, for example).
 			$chart_options = [
-				'chartType'       => $attrs['chartType'] ?? 'bar',
-				'chartHeight'     => $attrs['chartHeight'] ?? 300,
-				'chartBackground' => $attrs['chartBackground'] ?? '#ffffff',
+				'chartType'       => in_array($attrs['chartType'] ?? null, ['bar', 'area', 'line', 'pie', 'donut'], true) ? $attrs['chartType'] : 'bar',
+				'chartHeight'     => self::chart_size($attrs['chartHeight'] ?? null, 300),
+				'chartBackground' => self::chart_color($attrs['chartBackground'] ?? null, '#ffffff'),
 
 				// Raw data series and labels with proper fallback logic
 				'barChartData'    => [
@@ -232,44 +349,41 @@ if (! class_exists(__NAMESPACE__ . '\\ChartsBlock')) {
 				],
 
 				// Scalar display attributes
-				'showTitle'       => $attrs['showTitle'] ?? false,
-				'titleObject'     => array_replace_recursive($title_defaults, (array) ($attrs['titleObject'] ?? [])),
+				'showTitle'       => self::chart_bool($attrs['showTitle'] ?? null, false),
+				'titleObject'     => self::chart_clean($attrs['titleObject'] ?? null, $title_schema),
 
-				'showSubTitle'    => $attrs['showSubTitle'] ?? false,
-				'subTitleObject'  => array_replace_recursive($subtitle_defaults, (array) ($attrs['subTitleObject'] ?? [])),
+				'showSubTitle'    => self::chart_bool($attrs['showSubTitle'] ?? null, false),
+				'subTitleObject'  => self::chart_clean($attrs['subTitleObject'] ?? null, $subtitle_schema),
 
-				'showLegend'      => $attrs['showLegend'] ?? true,
-				'legendObject'    => array_replace_recursive($legend_defaults, (array) ($attrs['legendObject'] ?? [])),
+				'showLegend'      => self::chart_bool($attrs['showLegend'] ?? null, true),
+				'legendObject'    => self::chart_clean($attrs['legendObject'] ?? null, $legend_schema),
 
-				'showTooltip'     => $attrs['showTooltip'] ?? true,
-				'tooltipObject'   => array_replace_recursive($tooltip_defaults, (array) ($attrs['tooltipObject'] ?? [])),
+				'showTooltip'     => self::chart_bool($attrs['showTooltip'] ?? null, true),
+				'tooltipObject'   => self::chart_clean($attrs['tooltipObject'] ?? null, $tooltip_schema),
 
-				'showGrid'        => $attrs['showGrid'] ?? true,
-				'showGridY'       => $attrs['showGridY'] ?? false,
-				'showGridX'       => $attrs['showGridX'] ?? true,
-				'gridObject'      => array_replace_recursive($grid_defaults, (array) ($attrs['gridObject'] ?? [])),
+				'showGrid'        => self::chart_bool($attrs['showGrid'] ?? null, true),
+				'showGridY'       => self::chart_bool($attrs['showGridY'] ?? null, false),
+				'showGridX'       => self::chart_bool($attrs['showGridX'] ?? null, true),
+				'gridObject'      => self::chart_clean($attrs['gridObject'] ?? null, $grid_schema),
 
-				'showDropshadow'  => $attrs['showDropshadow'] ?? false,
-				'pieChartColor'   => $attrs['pieChartColor'] ?? [],
-				'xAxisColor'      => $attrs['xAxisColor'] ?? '#000000',
-				'xAxisFontSize'   => $attrs['xAxisFontSize'] ?? 12,
-				'yAxisColor'      => $attrs['yAxisColor'] ?? '#000000',
-				'yAxisFontSize'   => $attrs['yAxisFontSize'] ?? 12,
+				'showDropshadow'  => self::chart_bool($attrs['showDropshadow'] ?? null, false),
+				'pieChartColor'   => self::chart_color_list($attrs['pieChartColor'] ?? []),
+				'xAxisColor'      => self::chart_color($attrs['xAxisColor'] ?? null, '#000000'),
+				'xAxisFontSize'   => self::chart_size($attrs['xAxisFontSize'] ?? null, 12),
+				'yAxisColor'      => self::chart_color($attrs['yAxisColor'] ?? null, '#000000'),
+				'yAxisFontSize'   => self::chart_size($attrs['yAxisFontSize'] ?? null, 12),
 
-				'showToolbar'     => $attrs['showToolbar'] ?? false,
-				'showDownload'    => $attrs['showDownload'] ?? true,
-				'showSelection'   => $attrs['showSelection'] ?? true,
-				'showZoom'        => $attrs['showZoom'] ?? true,
-				'showZoomIn'      => $attrs['showZoomIn'] ?? true,
-				'showZoomOut'     => $attrs['showZoomOut'] ?? true,
-				'showPanel'       => $attrs['showPanel'] ?? true,
-				'showReset'       => $attrs['showReset'] ?? true,
+				'showToolbar'     => self::chart_bool($attrs['showToolbar'] ?? null, false),
+				'showDownload'    => self::chart_bool($attrs['showDownload'] ?? null, true),
+				'showSelection'   => self::chart_bool($attrs['showSelection'] ?? null, true),
+				'showZoom'        => self::chart_bool($attrs['showZoom'] ?? null, true),
+				'showZoomIn'      => self::chart_bool($attrs['showZoomIn'] ?? null, true),
+				'showZoomOut'     => self::chart_bool($attrs['showZoomOut'] ?? null, true),
+				'showPanel'       => self::chart_bool($attrs['showPanel'] ?? null, true),
+				'showReset'       => self::chart_bool($attrs['showReset'] ?? null, true),
 
 				'uniqueId'        => $unique_id,
 			];
-
-			$chart_options['titleObject']['text']    = self::chart_text($chart_options['titleObject']['text'] ?? '');
-			$chart_options['subTitleObject']['text'] = self::chart_text($chart_options['subTitleObject']['text'] ?? '');
 
 			ob_start();
 ?>
