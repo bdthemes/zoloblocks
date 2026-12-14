@@ -1,3 +1,11 @@
+### 2.8.8 [December 14, 2026]
+
+#### Security
+- Charts: every chart setting is checked against its allowed values
+
+#### Fixed
+- Charts: an invalid saved setting no longer breaks the chart
+
 ### 2.8.7 [December 8, 2026]
 
 #### Security
