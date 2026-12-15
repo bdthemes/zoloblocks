@@ -38,11 +38,16 @@ class ZoloHelpers {
      * call this after them; the entities display, and work in an href, as the
      * same characters.
      *
+     * The references are hexadecimal on purpose. Every do_shortcode() pass ends by
+     * turning &#91; and &#93; back into brackets, so decimal ones would run in the
+     * next pass whenever this output is rendered inside one (a block printed by a
+     * shortcode, Elementor's element cache).
+     *
      * @param string $escaped Output already passed through esc_html(), esc_attr() or esc_url().
      * @return string
      */
     public static function escape_shortcode_brackets( $escaped ) {
-        return str_replace( [ '[', ']' ], [ '&#91;', '&#93;' ], (string) $escaped );
+        return str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], (string) $escaped );
     }
 
     /**
