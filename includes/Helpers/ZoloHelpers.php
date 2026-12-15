@@ -41,13 +41,19 @@ class ZoloHelpers {
      * The references are hexadecimal on purpose. Every do_shortcode() pass ends by
      * turning &#91; and &#93; back into brackets, so decimal ones would run in the
      * next pass whenever this output is rendered inside one (a block printed by a
-     * shortcode, Elementor's element cache).
+     * shortcode, Elementor's element cache). For the same reason brackets that
+     * arrive already written as decimal references are converted too, zero-padded
+     * or without the semicolon (kses adds it).
      *
      * @param string $escaped Output already passed through esc_html(), esc_attr() or esc_url().
      * @return string
      */
     public static function escape_shortcode_brackets( $escaped ) {
-        return str_replace( [ '[', ']' ], [ '&#x5B;', '&#x5D;' ], (string) $escaped );
+        return (string) preg_replace(
+            [ '/\[|&#0*+91(?![0-9]);?/', '/\]|&#0*+93(?![0-9]);?/' ],
+            [ '&#x5B;', '&#x5D;' ],
+            (string) $escaped
+        );
     }
 
     /**
