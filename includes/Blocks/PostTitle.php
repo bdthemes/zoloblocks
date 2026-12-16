@@ -45,7 +45,8 @@ class PostTitle {
 		$wrapper_class      = trim(ZoloHelpers::get_wrapper_class($settings, '') . ' ' . implode(' ', $settings['parentClasses'] ?? []));
 		$wrapper_attributes = get_block_wrapper_attributes(['class' => esc_attr($wrapper_class)]);
 		$title              = ! empty($settings['titleWords']) ? ZoloHelpers::wordcount($title, $settings['titleWords']) : $title;
-		$title              = esc_html($title);
+		// Titles can come from low-privilege authors (in a query loop); shortcodes run over block output afterwards.
+		$title              = ZoloHelpers::escape_shortcode_brackets(esc_html($title));
 
 		// Sanitize tag name
 		$tag_name     = ZoloHelpers::sanitize_html_tag($settings['titleTag'] ?? 'h2');

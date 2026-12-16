@@ -36,7 +36,7 @@ $zolo_wrapperId      = $settings['zoloId'] ?? '';
 							<?php if ( ! empty( $settings['showTitle'] ) ) : ?>
 								<?php
 								echo esc_html( $settings['authorMiddleText'] );
-								echo esc_html( $zolo_comment->title );
+								echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_comment->title ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() output, brackets as entities.
 								?>
 							<?php endif; ?>
 							 </a>

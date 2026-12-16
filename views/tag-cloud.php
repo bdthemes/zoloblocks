@@ -76,7 +76,7 @@ $zolo_tag_canvas_settings = [
 				?>
 				<a class="zolo-item" href="<?php echo esc_url( $zolo_category->link ); ?>" <?php if ( $zolo_open_new_tab ) : ?>target="_blank" rel="noopener noreferrer"<?php endif; ?>
 					style="<?php echo ! empty( $settings['tagCloudPro']['enableMultipleBG'] ) ? 'background-color:' . esc_attr( $zolo_bg_color ) . ';' : ''; ?>">
-					<span class="zolo-name"><?php echo esc_html( $zolo_category->name ); ?></span>
+					<span class="zolo-name"><?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_category->name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() output, brackets as entities: tags can be created by low-privilege users and shortcodes run over block output afterwards. ?></span>
 				<?php if ( ! empty( $settings['showCount'] ) && 'default' === $zolo_skin ) : ?>
 					<span class="zolo-count"><?php echo esc_html( $zolo_category->count ); ?></span>
 					<?php endif; ?>

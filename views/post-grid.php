@@ -71,7 +71,7 @@ $zolo_data_settings  = ! empty( $parentWrap ) ? ZoloHelpers::extract_settings_ke
 					}
 					?>
 					"
-					   data-id="<?php echo esc_attr( $term->term_id ); ?>"><?php echo esc_html( $term->name ); ?></a>
+					   data-id="<?php echo esc_attr( $term->term_id ); ?>"><?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $term->name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() output, brackets as entities: tags can be created by low-privilege users and shortcodes run over block output afterwards. ?></a>
 				<?php endforeach; ?>
 			</div>
 		<?php } ?>

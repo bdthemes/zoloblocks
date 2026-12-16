@@ -63,16 +63,24 @@ if (! class_exists(__NAMESPACE__ . '\\Mailchimp')) {
             $provider = !empty($_POST['provider']) ? sanitize_text_field(wp_unslash($_POST['provider'])) : '';
             $selectedWebhook = !empty($_POST['selectedWebhook']) ? sanitize_text_field(wp_unslash($_POST['selectedWebhook'])) : '';
 
+            // The block's settings may only carry its display texts, provider and webhook label.
+            $data = array_filter(
+                array_intersect_key($data, array_flip(['textSuccess', 'textSubscribed', 'provider', 'selectedWebhook'])),
+                'is_scalar'
+            );
+
             $data = wp_parse_args($this->sanitize($data), [
-                'email'           => $email,
-                'fname'           => $fname,
                 'provider'        => $provider,
-                'mailchimpApiKey' => get_option('zolo_mailchimp_api_key', false),
-                'mailchimpListID' => get_option('zolo_mailchimp_audience_id', false),
                 'textSuccess'     => __('Thank you for subscribing!', 'zoloblocks'),
                 'textSubscribed'  => __('You are already subscribed with us!', 'zoloblocks'),
                 'selectedWebhook' => $selectedWebhook,
             ]);
+
+            // Subscriber fields come from their own inputs; the Mailchimp API key and audience ID only from the site settings.
+            $data['email']           = $email;
+            $data['fname']           = $fname;
+            $data['mailchimpApiKey'] = get_option('zolo_mailchimp_api_key', false);
+            $data['mailchimpListID'] = get_option('zolo_mailchimp_audience_id', false);
 
             if (!empty($data['mailchimpApiKey']) && !empty($data['mailchimpListID']) && $data['provider'] === 'mailchimp') {
                 $this->process_mailchimp($data['email'], $data['fname'], $data['mailchimpApiKey'], $data['mailchimpListID'], $data['textSuccess'], $data['textSubscribed']);
@@ -103,7 +111,17 @@ if (! class_exists(__NAMESPACE__ . '\\Mailchimp')) {
         private function process_mailchimp($email, $fname, $api_key, $list_id, $success, $subscribed) {
             $phone = $lname = '';
 
-            $api_endpoint = 'https://' . substr($api_key, strpos($api_key, '-') + 1) . '.api.mailchimp.com/3.0';
+            // The datacenter is the part of the API key after "-" (e.g. us21); the URL is only built from a valid datacenter and audience ID.
+            $datacenter = substr($api_key, strpos($api_key, '-') + 1);
+
+            if (!preg_match('/^[a-z]{2}[0-9]+$/', $datacenter) || !preg_match('/^[a-z0-9]+$/i', $list_id)) {
+                wp_send_json([
+                    'status'  => 'error',
+                    'message' => __('Can\'t process your request.', 'zoloblocks'),
+                ]);
+            }
+
+            $api_endpoint = 'https://' . $datacenter . '.api.mailchimp.com/3.0';
 
             $body = apply_filters('zolo_newsletter_mailchimp_data', [
                 'email_address' => $email,
@@ -120,7 +138,7 @@ if (! class_exists(__NAMESPACE__ . '\\Mailchimp')) {
                 'send_welcome'      => false,
             ]);
 
-            $response = wp_remote_post("{$api_endpoint}/lists/{$list_id}/members", [
+            $response = wp_safe_remote_post("{$api_endpoint}/lists/{$list_id}/members", [
                 'headers'   => [
                     'Content-Type'  => 'application/json',
                     'Authorization' => 'Basic ' . base64_encode("user:{$api_key}"),
@@ -131,7 +149,7 @@ if (! class_exists(__NAMESPACE__ . '\\Mailchimp')) {
             if (is_wp_error($response)) {
                 wp_send_json([
                     'status'  => 'error',
-                    'message' => $response->get_error_message(),
+                    'message' => __('Can\'t process your request.', 'zoloblocks'),
                 ]);
             } else {
                 $result = json_decode(wp_remote_retrieve_body($response), true);
@@ -145,7 +163,7 @@ if (! class_exists(__NAMESPACE__ . '\\Mailchimp')) {
                     $response['message'] = "{$email} {$subscribed}";
                 } else {
                     $response['status']  = 'error';
-                    $response['message'] = $result['detail'] ?? __('Can\'t process your request.', 'zoloblocks');
+                    $response['message'] = __('Can\'t process your request.', 'zoloblocks');
                 }
                 wp_send_json($response);
             }
@@ -171,7 +189,7 @@ if (! class_exists(__NAMESPACE__ . '\\Mailchimp')) {
                 if (is_wp_error($response)) {
                     wp_send_json([
                         'success'  => false,
-                        'message' => $response->get_error_message(),
+                        'message' => __('Can\'t process your request.', 'zoloblocks'),
                     ]);
                 } else {
                     $result = json_decode(wp_remote_retrieve_body($response), true);
@@ -189,7 +207,7 @@ if (! class_exists(__NAMESPACE__ . '\\Mailchimp')) {
                         wp_send_json([
                             'success'  => false,
                             $response['status']  = 'error',
-                            'message' => $result['detail'] ?? __('Can\'t process your request.', 'zoloblocks'),
+                            'message' => __('Can\'t process your request.', 'zoloblocks'),
                         ]);
                     }
                 }

@@ -225,33 +225,14 @@ class StyleGenerator {
                 $particlesOptions = wp_json_encode($particlesOptions);
 
                 if (!empty($particlesOptions)) {
-                    // Parse the block content as HTML
-                    $dom = new \DOMDocument();
-                    // Use explicit error handling to prevent warnings from causing issues
-                    libxml_use_internal_errors(true);
-                    $dom->loadHTML($block_content, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-
-                    // Retrieve the first div or the outermost element
-                    $outerDiv = $dom->firstChild;
-                    if ($outerDiv) {
-                        // Retrieve existing class attribute
-                        $existingClasses = $outerDiv->getAttribute('class');
-
-                        // Add the animation attribute
-                        $outerDiv->setAttribute('data-particles', $particlesOptions);
-                        // Restore existing classes
-                        if (!empty($existingClasses)) {
-                            $outerDiv->setAttribute('class', $existingClasses);
-                        }
-
-                        // Save the modified HTML
-                        // Use saveHTML() with the specified node to avoid getting unwanted doctype/html/body tags
-                        $block_content = $dom->saveHTML($dom->documentElement);
+                    // Add the attribute to the outermost tag only. The rest of the markup stays exactly as rendered
+                    // (a DOM round trip would decode its character references, e.g. escaped shortcode brackets).
+                    $tag = new WP_HTML_Tag_Processor($block_content);
+                    if ($tag->next_tag()) {
+                        $tag->set_attribute('data-particles', $particlesOptions);
+                        $block_content = $tag->get_updated_html();
                     }
                 }
-
-                // Clean up any libxml errors
-                libxml_clear_errors();
             }
         }
 

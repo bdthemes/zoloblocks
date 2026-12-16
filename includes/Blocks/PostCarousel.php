@@ -77,4 +77,96 @@ class PostCarousel extends PostBlock {
         ]);
         return ob_get_clean();
     }
+
+    /**
+     * Keep only the Swiper options this block uses, with plain values (older versions saved the options in the
+     * sliderOptions attribute). The navigation and pagination elements are always the block's own selectors.
+     *
+     * @param array $options   Swiper options.
+     * @param array $selectors The block's 'next', 'prev' and 'pagination' selectors.
+     * @return array
+     */
+    public static function safe_slider_options($options, $selectors) {
+        $is_number = function ($value) {
+            return is_int($value) || is_float($value) || (is_string($value) && is_numeric($value));
+        };
+        // Copy the listed number and boolean keys of a nested option object.
+        $pick = function ($source, $numbers, $booleans) use ($is_number) {
+            $picked = [];
+            foreach ((array) $source as $key => $value) {
+                if ((in_array($key, $numbers, true) && $is_number($value)) || (in_array($key, $booleans, true) && is_bool($value))) {
+                    $picked[$key] = $value;
+                }
+            }
+            return (object) $picked;
+        };
+
+        $safe = [];
+        foreach ((array) $options as $key => $value) {
+            if (!is_string($key)) {
+                continue;
+            }
+            switch ($key) {
+                case 'loop':
+                    if (is_bool($value)) {
+                        $safe[$key] = $value;
+                    }
+                    break;
+                case 'speed':
+                case 'spaceBetween':
+                    if ($is_number($value)) {
+                        $safe[$key] = $value;
+                    }
+                    break;
+                case 'slidesPerView':
+                    if ('auto' === $value || $is_number($value)) {
+                        $safe[$key] = $value;
+                    }
+                    break;
+                case 'effect':
+                    if (in_array($value, ['slide', 'fade', 'cube', 'coverflow', 'flip', 'creative', 'cards'], true)) {
+                        $safe[$key] = $value;
+                    }
+                    break;
+                case 'coverflowEffect':
+                    $safe[$key] = $pick($value, ['rotate', 'stretch', 'depth', 'modifier', 'scale'], ['slideShadows']);
+                    break;
+                case 'autoplay':
+                    $safe[$key] = is_array($value) ? $pick($value, ['delay'], ['pauseOnMouseEnter', 'disableOnInteraction', 'reverseDirection', 'stopOnLastSlide']) : true === $value;
+                    break;
+                case 'navigation':
+                    $safe[$key] = empty($value) ? false : ['nextEl' => $selectors['next'], 'prevEl' => $selectors['prev']];
+                    break;
+                case 'pagination':
+                    $safe[$key] = false;
+                    if (!empty($value)) {
+                        $safe[$key] = ['el' => $selectors['pagination']];
+                        foreach ((array) $value as $name => $setting) {
+                            if ((in_array($name, ['clickable', 'dynamicBullets'], true) && is_bool($setting)) || ('type' === $name && in_array($setting, ['bullets', 'fraction', 'progressbar'], true))) {
+                                $safe[$key][$name] = $setting;
+                            }
+                        }
+                    }
+                    break;
+                case 'breakpoints':
+                    $breakpoints = [];
+                    foreach ((array) $value as $width => $breakpoint) {
+                        if (!preg_match('/^@?[0-9]+(\.[0-9]+)?$/', (string) $width) || !is_array($breakpoint)) {
+                            continue;
+                        }
+                        $entry = [];
+                        foreach ($breakpoint as $name => $setting) {
+                            if (('slidesPerView' === $name && ('auto' === $setting || $is_number($setting))) || ('spaceBetween' === $name && $is_number($setting))) {
+                                $entry[$name] = $setting;
+                            }
+                        }
+                        $breakpoints[$width] = (object) $entry;
+                    }
+                    $safe[$key] = (object) $breakpoints;
+                    break;
+            }
+        }
+
+        return $safe;
+    }
 }

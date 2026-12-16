@@ -7,7 +7,7 @@ $zolo_author_name      = $zolo_result->author ?? '';
 $zolo_authorLink = sprintf(
     '<a href="%1$s" class="zolo-post-author-link">%2$s</a>',
     esc_url( $zolo_author_posts_url ),
-    esc_html( $zolo_author_name ),
+    \Zolo\Helpers\ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_author_name ) ), // Users write their own names; shortcodes run over block output afterwards.
 );
 
 $zolo_author_prefix = ! empty( $settings['authorPrefix'] ) ? $settings['authorPrefix'] : 'By';

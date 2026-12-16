@@ -57,6 +57,58 @@ class ZoloHelpers {
     }
 
     /**
+     * Like escape_shortcode_brackets(), for markup that is passed through kses again
+     * afterwards (the post blocks run wp_kses() over their whole loop markup).
+     *
+     * On WordPress 7.0 and 7.1 kses decodes character references inside attribute
+     * values, so there a reference would be a bracket again. Inside attribute values
+     * the brackets, literal or written as references, therefore become fullwidth
+     * brackets (%5B and %5D in URL attributes), which kses leaves alone; text between
+     * tags gets the hexadecimal references, which kses keeps.
+     *
+     * @param string $escaped      Escaped markup, or with $in_attribute the escaped value of a non-URL attribute.
+     * @param bool   $in_attribute Whether $escaped is printed inside an attribute value.
+     * @return string
+     */
+    public static function escape_shortcode_brackets_before_kses( $escaped, $in_attribute = false ) {
+        $brackets  = [
+            '/\[|&#0*+91(?![0-9]);?|&#x0*+5b(?![0-9a-f]);?|&(?:lsqb|lbrack);/i',
+            '/\]|&#0*+93(?![0-9]);?|&#x0*+5d(?![0-9a-f]);?|&(?:rsqb|rbrack);/i',
+        ];
+        $fullwidth = [ "\u{FF3B}", "\u{FF3D}" ];
+        $escaped   = (string) $escaped;
+
+        if ( $in_attribute ) {
+            return (string) preg_replace( $brackets, $fullwidth, $escaped );
+        }
+
+        if ( false !== strpos( $escaped, '<' ) && class_exists( '\WP_HTML_Tag_Processor' ) ) {
+            $tags = new \WP_HTML_Tag_Processor( $escaped );
+
+            while ( $tags->next_tag() ) {
+                foreach ( (array) $tags->get_attribute_names_with_prefix( '' ) as $name ) {
+                    $value = $tags->get_attribute( $name );
+
+                    if ( ! is_string( $value ) ) {
+                        continue;
+                    }
+
+                    $clean = (string) preg_replace( $brackets, in_array( $name, wp_kses_uri_attributes(), true ) ? [ '%5B', '%5D' ] : $fullwidth, $value );
+
+                    // A value the escaping rejects is dropped rather than left as it was.
+                    if ( $clean !== $value && ! $tags->set_attribute( $name, $clean ) ) {
+                        $tags->remove_attribute( $name );
+                    }
+                }
+            }
+
+            $escaped = $tags->get_updated_html();
+        }
+
+        return self::escape_shortcode_brackets( $escaped );
+    }
+
+    /**
      * ZoloHelpers constructor.
      */
     private function __construct() {
@@ -216,8 +268,13 @@ class ZoloHelpers {
     }
 
     public static function get_all_users() {
-        $users   = [];
-        $authors = get_users(apply_filters('zolo_author_arg', []));
+        $users = [];
+        $args  = apply_filters('zolo_author_arg', []);
+        if (! current_user_can('list_users') && empty($args['has_published_posts'])) {
+            // Same limit core's REST API applies to callers without list_users: people with published posts only.
+            $args['has_published_posts'] = true;
+        }
+        $authors = get_users($args);
         if (! empty($authors)) {
             foreach ($authors as $user) {
                 $users[] = [

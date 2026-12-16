@@ -9,7 +9,8 @@ $zolo_showLink         = isset( $showThumbLink ) ? (bool) $showThumbLink : true;
 if ( ! empty( $settings['showThumbnail'] ) ) {
 	$zolo_thumbnail = $zolo_result->thumbnail ?? '';
 	$zolo_permalink = $zolo_result->permalink ?? '#';
-	$zolo_title     = $zolo_result->title ?? '';
+	// Printed in alt attributes of loop markup that is kses'd again; shortcodes run over block output afterwards.
+	$zolo_title     = \Zolo\Helpers\ZoloHelpers::escape_shortcode_brackets_before_kses( $zolo_result->title ?? '', true );
 
 	if ( $zolo_showLink ) {
 		if ( ! empty( $zolo_thumbnail ) ) {

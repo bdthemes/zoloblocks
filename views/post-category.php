@@ -39,10 +39,10 @@ $zolo_viewAllBtnIcon = '<div class="zolo__display-icon">' . $zolo_viewAllBtnIcon
 				<?php if ( ! empty( $settings['showImage'] ) && ! empty( $zolo_category->image ) && ( 'style-2' === $settings['preset'] || 'style-3' === $settings['preset'] ) ) : ?>
 					<?php // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage ?>
 					<div class="zolo-category-img"><img src="<?php echo esc_url( $zolo_category->image ); ?>"
-							alt="<?php echo esc_html( $zolo_category->name ); ?>"></div>
+							alt="<?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_category->name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() output, brackets as entities. ?>"></div>
 				<?php endif; ?>
 				<div class="zolo-content">
-					<span class="zolo-category-name"><?php echo esc_html( $zolo_category->name ); ?></span>
+					<span class="zolo-category-name"><?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $zolo_category->name ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() output, brackets as entities: tags can be created by low-privilege users and shortcodes run over block output afterwards. ?></span>
 					<?php if ( ! empty( $settings['showCount'] ) ) : ?>
 						<span class="zolo-category-count"><?php echo esc_html( $zolo_category->count ); ?></span>
 					<?php endif; ?>
@@ -53,7 +53,7 @@ $zolo_viewAllBtnIcon = '<div class="zolo__display-icon">' . $zolo_viewAllBtnIcon
 						<p class="zolo-category-text">
 							<?php
 							$zolo_text = ! empty( $settings['itemTextLimit'] ) ? ZoloHelpers::wordcount( $zolo_category->description, $settings['itemTextLimit'] ) : $zolo_category->description;
-							echo wp_kses( $zolo_text, ZoloHelpers::wp_kses_allowed_svg() )
+							echo ZoloHelpers::escape_shortcode_brackets( wp_kses( $zolo_text, ZoloHelpers::wp_kses_allowed_svg() ) ) // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_kses() output, brackets as entities.
 							?>
 						</p>
 					<?php endif; ?>
