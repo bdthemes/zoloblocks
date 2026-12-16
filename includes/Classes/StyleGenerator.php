@@ -159,47 +159,18 @@ class StyleGenerator {
 
             $zoloCursors = $block['attrs']['zoloCursors'] ?? false;
             if ($zoloCursors) {
-                $cursorOptions = $block['attrs']['zoloCursors'] ?? [
-                    'active' => true,
-                    'source' => 'default',
-                    'preset' => 'style-1',
-                    'disabledDefault' => false,
-                    'speed' => 400,
-                    'textLabel' => 'Click Me',
-                ];
-
-                // Convert the heading animation to JSON string
-                // Convert the heading animation to JSON string
-                $cursorOptions = wp_json_encode($cursorOptions);
+                $cursorOptions = wp_json_encode($zoloCursors);
 
                 if (!empty($cursorOptions)) {
-                    // Parse the block content as HTML
-                    $dom = new \DOMDocument();
-                    // Use explicit error handling to prevent warnings from causing issues
-                    libxml_use_internal_errors(true);
-                    $dom->loadHTML($block_content, LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD);
-
-                    // Retrieve the first div or the outermost element
-                    $outerDiv = $dom->firstChild;
-                    if ($outerDiv) {
-                        // Retrieve existing class attribute
-                        $existingClasses = $outerDiv->getAttribute('class');
-
-                        // Add the animation attribute
-                        $outerDiv->setAttribute('data-cursors', $cursorOptions);
-                        // Restore existing classes
-                        if (!empty($existingClasses)) {
-                            $outerDiv->setAttribute('class', $existingClasses);
-                        }
-
-                        // Save the modified HTML
-                        // Use saveHTML() with the specified node to avoid getting unwanted doctype/html/body tags
-                        $block_content = $dom->saveHTML($dom->documentElement);
+                    // Add the attribute to the outermost tag only, as particles_effects() does. A DOMDocument
+                    // round trip would re-serialize the whole block, inner blocks and author markup included,
+                    // and libxml does not escape every attribute value it writes back.
+                    $tag = new WP_HTML_Tag_Processor($block_content);
+                    if ($tag->next_tag()) {
+                        $tag->set_attribute('data-cursors', $cursorOptions);
+                        $block_content = $tag->get_updated_html();
                     }
                 }
-
-                // Clean up any libxml errors
-                libxml_clear_errors();
             }
         }
 
@@ -226,7 +197,8 @@ class StyleGenerator {
 
                 if (!empty($particlesOptions)) {
                     // Add the attribute to the outermost tag only. The rest of the markup stays exactly as rendered
-                    // (a DOM round trip would decode its character references, e.g. escaped shortcode brackets).
+                    // (a DOM round trip would decode its character references, e.g. escaped shortcode brackets, and
+                    // libxml does not escape every attribute value it writes back).
                     $tag = new WP_HTML_Tag_Processor($block_content);
                     if ($tag->next_tag()) {
                         $tag->set_attribute('data-particles', $particlesOptions);
