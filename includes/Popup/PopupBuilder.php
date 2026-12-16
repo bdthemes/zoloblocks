@@ -133,6 +133,22 @@ if (! class_exists(__NAMESPACE__ . '\\PopupBuilder')) {
         }
 
         /**
+         * Whether a popup may be shown on the site.
+         *
+         * Popups are printed on every front-end page, while the post type uses the
+         * post capabilities (anyone who can publish posts can publish a popup). So
+         * only popups whose author may edit other users' posts (Editors and
+         * Administrators by default) are shown.
+         *
+         * @param int $popup_id Popup post ID.
+         * @return bool
+         */
+        private function is_popup_author_trusted($popup_id) {
+            $author_id = (int) get_post_field('post_author', $popup_id);
+            return $author_id > 0 && user_can($author_id, 'edit_others_posts');
+        }
+
+        /**
          * Cookie for popup
          *
          * @return void
@@ -161,6 +177,10 @@ if (! class_exists(__NAMESPACE__ . '\\PopupBuilder')) {
             if ($popups->have_posts()) {
                 while ($popups->have_posts()) {
                     $popups->the_post();
+
+                    if (! $this->is_popup_author_trusted(get_the_ID())) {
+                        continue;
+                    }
 
                     $popup_id = get_post_meta(get_the_ID(), 'zolo_popup_id', true);
                     $repeat_num = get_post_meta(get_the_ID(), 'zolo_popup_repeat_num', true);
@@ -309,6 +329,10 @@ if (! class_exists(__NAMESPACE__ . '\\PopupBuilder')) {
             if ($popups->have_posts()) {
                 while ($popups->have_posts()) {
                     $popups->the_post();
+
+                    if (! $this->is_popup_author_trusted(get_the_ID())) {
+                        continue;
+                    }
 
                     $meta_keys = [
                         'zolo_popup_id',

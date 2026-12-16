@@ -341,7 +341,9 @@ if (! class_exists(__NAMESPACE__ . '\\ZoloEnqueues')) {
                 'zolo_version'   => ZOLO_VERSION,
                 'editor_type'    => $editor_type,
                 'zolo_pro_status' => $zolo_pro_status,
-                'admin_email'    => get_option('admin_email'),
+                // Default "Email To" of a new Form block, for admins only: a form saved without an
+                // address is sent to the admin address anyway (Form::validate_mail_data()).
+                'admin_email'    => current_user_can('manage_options') ? get_option('admin_email') : '',
                 'blocksPreview'  => apply_filters('zolo_blocks_preview', [
                     'advancedSearch' => trailingslashit(ZOLO_ADMIN_URL) . 'assets/blocks-preview/advanced-search.svg',
                     'button'       => trailingslashit(ZOLO_ADMIN_URL) . 'assets/blocks-preview/advanced-button.svg',

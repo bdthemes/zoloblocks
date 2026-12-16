@@ -92,7 +92,7 @@ class PostNavigation {
 					<?php } else { ?>
 						<?php // phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage ?>
 						<img src="<?php echo esc_url( $placeholderImage ); ?>"
-							 alt="<?php echo esc_html( $post->post_title ); ?>">
+							 alt="<?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $post->post_title ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() output, brackets as entities: titles of other posts, and shortcodes run over block output afterwards. ?>">
 					<?php } ?>
 				</div>
 			<?php endif; ?>
@@ -113,7 +113,7 @@ class PostNavigation {
 					</div>
 				<?php endif; ?>
 				<?php if ( ! empty( $this->settings['showTitle'] ) ) : ?>
-					<h2 class="zolo-pos-nav-title"><?php echo esc_html( $post->post_title ); ?></h2>
+					<h2 class="zolo-pos-nav-title"><?php echo ZoloHelpers::escape_shortcode_brackets( esc_html( $post->post_title ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- esc_html() output, brackets as entities. ?></h2>
 				<?php endif; ?>
 			</div>
 		</a>

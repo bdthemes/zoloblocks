@@ -42,16 +42,18 @@ if (! empty($settings['showTitle'])) {
 	$zolo_show_read_more  = $settings['showReadmore'] ?? false;
 	$zolo_readmore_text   = $settings['readMoreText'] ?? '';
 	$zolo_readmore_icon   = $settings['readMoreIcon'] ?? '';
+	// Titles can come from low-privilege authors; shortcodes run over block output afterwards.
 	$zolo_titleHTML .= sprintf(
 		'<%1$s class="zolo-post-title %5$s">
-            <a href="%2$s" title="%3$s">%3$s</a>
+            <a href="%2$s" title="%6$s">%3$s</a>
 			%4$s
         </%1$s>',
 		$zolo_title_tag,
 		$zolo_url,
-		$zolo_post_title,
+		ZoloHelpers::escape_shortcode_brackets_before_kses($zolo_post_title),
 		$zolo_show_read_more && ($zolo_readmore_text || $zolo_readmore_icon) ? zolo_read_more_markup($zolo_readmore_icon, $zolo_readmore_text, $zolo_url) : '',
-		$zolo_show_read_more && ($zolo_readmore_text || $zolo_readmore_icon) ? 'zolo-post-has-readmore' : ''
+		$zolo_show_read_more && ($zolo_readmore_text || $zolo_readmore_icon) ? 'zolo-post-has-readmore' : '',
+		ZoloHelpers::escape_shortcode_brackets_before_kses($zolo_post_title, true)
 	);
 }
 

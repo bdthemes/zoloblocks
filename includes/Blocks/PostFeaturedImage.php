@@ -58,7 +58,7 @@ class PostFeaturedImage {
 		$postLink              = get_post_permalink( $post_id );
 		$altText               = get_the_title( $post_id );
 		// phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage
-		$content               = '<img src="' . esc_url( $placeholderImage ) . '" alt="' . esc_attr( $altText ) . '">';
+		$content               = '<img src="' . esc_url( $placeholderImage ) . '" alt="' . ZoloHelpers::escape_shortcode_brackets( esc_attr( $altText ) ) . '">';
 		$isLink                = $this->settings['isLink'] ?? false;
 		$linkTarget            = $this->settings['linkTarget'] ?? '_self';
 		$linkRel               = $this->settings['linkRel'] ?? 'noopener noreferrer';

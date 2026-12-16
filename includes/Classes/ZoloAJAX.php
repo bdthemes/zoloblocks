@@ -107,6 +107,12 @@ class ZoloAJAX {
             wp_send_json_error( esc_html__( 'Invalid settings data', 'zoloblocks' ) );
         }
 
+        // Public taxonomies only: the views list this taxonomy's terms (filter bar) and the
+        // posts are filtered by it, and here the settings come from the request.
+        if ( is_array( $settings ) && isset( $settings['postTaxonomy'] ) ) {
+            $settings['postTaxonomy'] = self::viewable_taxonomy( $settings['postTaxonomy'] );
+        }
+
         // Safely get nested array values with defaults
         $postQuery = isset( $settings['postQuery'] ) && is_array( $settings['postQuery'] ) ? $settings['postQuery'] : [];
         $blockName = isset( $settings['blockName'] ) ? sanitize_text_field( $settings['blockName'] ) : 'post-grid';

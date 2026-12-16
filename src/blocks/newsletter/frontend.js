@@ -8,7 +8,13 @@ document.addEventListener('DOMContentLoaded', function () {
 
         const noticeDiv = document.createElement('div');
         noticeDiv.className = 'zolo-newsletter-message';
-        noticeDiv.innerHTML = `<span id="zolo-newsletter-info-text" class="zolo-newsletter-info-text status-${status}">${message}</span>`;
+        // The message is plain text: show it as text, never insert it as markup. It can hold character
+        // references (sanitize_text_field() writes a lone "<" as &lt;), which an inert parse decodes.
+        const noticeText = document.createElement('span');
+        noticeText.id = 'zolo-newsletter-info-text';
+        noticeText.className = `zolo-newsletter-info-text status-${status}`;
+        noticeText.textContent = new DOMParser().parseFromString(`${message}`, 'text/html').body.textContent;
+        noticeDiv.append(noticeText);
         form.append(noticeDiv);
     };
 

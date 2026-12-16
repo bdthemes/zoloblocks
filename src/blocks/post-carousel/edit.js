@@ -73,6 +73,9 @@ export default function Edit(props) {
         noUnits: true,
     });
 
+    // Swiper reads these selectors as markup when they contain tags: class-name characters only.
+    const swiperId = String(uniqueId || '').replace(/[^A-Za-z0-9_-]/g, '');
+
     let options = {
         slidesPerView: resMode === 'Desktop' ? deskCol || 2 : resMode === 'Tablet' ? tabCol || 2 : mobCol || 1,
         spaceBetween:
@@ -90,13 +93,13 @@ export default function Edit(props) {
         autoplay: autoplay ? { delay: autoplayDelay * 100, pauseOnMouseEnter: pauseOnMouseEnter } : false,
         navigation: showNavigation
             ? {
-                  nextEl: customNavIcon ? `.${uniqueId} .swiper-zolo-next` : `.${uniqueId} .swiper-button-next`,
-                  prevEl: customNavIcon ? `.${uniqueId} .swiper-zolo-prev` : `.${uniqueId} .swiper-button-prev`,
+                  nextEl: customNavIcon ? `.${swiperId} .swiper-zolo-next` : `.${swiperId} .swiper-button-next`,
+                  prevEl: customNavIcon ? `.${swiperId} .swiper-zolo-prev` : `.${swiperId} .swiper-button-prev`,
               }
             : false,
         pagination: showPagination
             ? {
-                  el: `.${uniqueId} .swiper-pagination`,
+                  el: `.${swiperId} .swiper-pagination`,
                   clickable: true,
                   type: paginationType,
                   dynamicBullets: dynamicBullets,

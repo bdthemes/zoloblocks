@@ -108,7 +108,8 @@ class PostCommentsForm {
 			);
 
 			if (! empty($comment_list)) {
-				$comment_list = '<ul class="zolo-comment-list">' . $comment_list . '</ul>';
+				// Comment authors and texts come from visitors; shortcodes run over block output afterwards.
+				$comment_list = '<ul class="zolo-comment-list">' . ZoloHelpers::escape_shortcode_brackets($comment_list) . '</ul>';
 			}
 
 			if (! empty($this->settings['showForm'])) {
@@ -131,7 +132,7 @@ class PostCommentsForm {
 	 */
 	public function get_comment_args() {
 		$user          = wp_get_current_user();
-		$user_identity = $user->exists() ? esc_html($user->display_name) : '';
+		$user_identity = $user->exists() ? ZoloHelpers::escape_shortcode_brackets(esc_html($user->display_name)) : '';
 
 		$args = [
 			'id_form'              => 'commentform',
