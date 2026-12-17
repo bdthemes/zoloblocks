@@ -1,7 +1,18 @@
-### 2.8.9 [December 15, 2026]
+### 2.8.9 [December 17, 2026]
 
 #### Security
 - Text from visitors and users in blocks no longer runs shortcodes when a block is shown through a shortcode
+- Container: particle effects no longer rewrite the block's HTML
+- Lottie: animation expressions are turned off
+- Newsletter: the Mailchimp key and audience come only from the settings, and messages are shown as plain text
+- Post Carousel: accepts only its own slider settings
+- Post Grid, Post List and Post Timeline: pagination and filters accept public taxonomies only
+- Popups: only popups by Editors and Administrators are shown
+- Editor: users who cannot list users see only authors with published posts
+- Form: only administrators get the site admin e-mail as the default recipient
+
+#### Fixed
+- Container: accented and non-Latin text no longer turns garbled when particle effects are on
 
 ### 2.8.8 [December 14, 2026]
 
