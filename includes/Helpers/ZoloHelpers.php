@@ -42,18 +42,38 @@ class ZoloHelpers {
      * turning &#91; and &#93; back into brackets, so decimal ones would run in the
      * next pass whenever this output is rendered inside one (a block printed by a
      * shortcode, Elementor's element cache). For the same reason brackets that
-     * arrive already written as decimal references are converted too, zero-padded
-     * or without the semicolon (kses adds it).
+     * arrive already written as references are converted too: decimal or
+     * hexadecimal, zero-padded, in either case, or without the semicolon (kses
+     * adds it).
      *
      * @param string $escaped Output already passed through esc_html(), esc_attr() or esc_url().
      * @return string
      */
     public static function escape_shortcode_brackets( $escaped ) {
         return (string) preg_replace(
-            [ '/\[|&#0*+91(?![0-9]);?/', '/\]|&#0*+93(?![0-9]);?/' ],
+            [
+                '/\[|&#(?:0*+91(?![0-9])|[xX]0*+5[bB](?![0-9a-fA-F]));?/',
+                '/\]|&#(?:0*+93(?![0-9])|[xX]0*+5[dD](?![0-9a-fA-F]));?/',
+            ],
             [ '&#x5B;', '&#x5D;' ],
             (string) $escaped
         );
+    }
+
+    /**
+     * Percent-encode the square brackets in a URL built from the request URL.
+     *
+     * Pagination links keep every query key of the current request, and esc_url()
+     * keeps [ and ] when the query repeats the site address, so a visitor could
+     * put a working shortcode into a link; see escape_shortcode_brackets(). %5B
+     * and %5D mean the same to PHP and to the browser, and kses leaves them alone.
+     * Call it before esc_url(), for instance as a paginate_links filter.
+     *
+     * @param string $url URL.
+     * @return string
+     */
+    public static function escape_url_shortcode_brackets( $url ) {
+        return str_replace( [ '&#x5B;', '&#x5D;' ], [ '%5B', '%5D' ], self::escape_shortcode_brackets( $url ) );
     }
 
     /**
@@ -406,7 +426,11 @@ class ZoloHelpers {
     public static function pagination($max_pages, $settings, $paged) {
         if ($max_pages > 1) {
             $big = 9999999;
-            return paginate_links(
+
+            // The links keep the query of the current request; see escape_url_shortcode_brackets().
+            add_filter('paginate_links', [__CLASS__, 'escape_url_shortcode_brackets']);
+
+            $links = paginate_links(
                 [
                     'base'      => str_replace($big, '%#%', esc_url(get_pagenum_link($big))),
                     'format'    => 'page/%#%/',
@@ -416,6 +440,10 @@ class ZoloHelpers {
                     'next_text' => $settings['paginationNextText'] ?? 'next',
                 ]
             );
+
+            remove_filter('paginate_links', [__CLASS__, 'escape_url_shortcode_brackets']);
+
+            return $links;
         }
         return '';
     }
