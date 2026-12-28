@@ -1,3 +1,10 @@
+### 2.8.11 [December 28, 2026]
+
+#### Fixed
+- Automatic Block Recovery: adding a synced pattern no longer causes an editor error
+- Automatic Block Recovery: broken synced patterns are now repaired when the page opens, also inside a Group
+- Automatic Block Recovery: unsaved pattern edits are no longer overwritten
+
 ### 2.8.10 [December 23, 2026]
 
 #### Security
