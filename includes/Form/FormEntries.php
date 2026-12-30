@@ -56,7 +56,12 @@ class FormEntries
                 'query_var'             => true,
                 'exclude_from_search'   => true,
                 'capability_type'       => 'page',
-                'show_in_rest'          => true,
+                // Entries are managed through an admin metabox, not the block
+                // editor. show_in_rest => true exposed GET /wp/v2/zolo_form_entries
+                // to anonymous visitors, leaking submission entry titles, counts
+                // and timestamps. The CPT is already public => false /
+                // publicly_queryable => false, so keep it out of REST too.
+                'show_in_rest'          => false,
             )
         );
     }
